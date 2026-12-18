@@ -10,8 +10,6 @@ Guess the secret number between 1 and 100 in 10 attempts. After every guess you 
 
 It runs in any modern browser, on a computer or a phone. Nothing to install.
 
-![Screenshot of the game](screenshot.png)
-
 ## How to play
 
 1. Answer the Patrick Jane question with **Yes** (or **No** if you are not brave enough).
