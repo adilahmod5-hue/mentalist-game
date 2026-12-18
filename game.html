@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Mentalist – Number Guessing Game</title>
+<meta name="description" content="Guess the secret number between 1 and 100 in 10 attempts. Are you really the mentalist?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfaf5; --ink:#111; --grid:#c9d4e2; --muted:#555;
+  --low:#1d5fc4; --high:#c62d20; --win:#1c8a3f;
+  --display:"Abril Fatface",Georgia,"Times New Roman",serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  font-family:var(--body);color:var(--ink);line-height:1.5;
+  background-color:var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.stage{
+  width:100%;max-width:520px;background:var(--paper);overflow:hidden;
+  background-image:
+    linear-gradient(rgba(201,212,226,.7) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(201,212,226,.7) 1px,transparent 1px);
+  background-size:20px 20px;
+  border:3px solid var(--ink);border-radius:4px;padding:0 28px 30px;
+  box-shadow:8px 8px 0 var(--ink);text-align:center;
+}
+.banner{
+  position:relative;margin:0 -28px 22px;padding:34px 28px 22px;
+  border-bottom:3px solid var(--ink);background:var(--paper);overflow:hidden;
+}
+/* Add your own picture as patrick.jpg next to index.html */
+.banner::before{
+  content:"";position:absolute;inset:0;z-index:0;
+  background:url("patrick.jpg") center 20%/cover no-repeat;
+  filter:grayscale(1) contrast(1.1);opacity:.45;
+}
+.banner>*{position:relative;z-index:1}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(2rem,8vw,2.8rem);color:var(--ink);line-height:1.05}
+.sub{color:var(--ink);margin:8px 0 0;font-size:.95rem;font-weight:500}
+.msg{font-size:1.1rem;margin:0 auto 22px;max-width:36ch;min-height:3.2em}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+button{
+  font:700 1rem var(--body);padding:12px 26px;border-radius:3px;cursor:pointer;
+  border:2px solid var(--ink);background:var(--ink);color:var(--paper);
+  box-shadow:3px 3px 0 rgba(0,0,0,.35);transition:transform .12s,box-shadow .12s;
+}
+button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+button.ghost{background:var(--paper);color:var(--ink)}
+:focus-visible{outline:3px solid var(--low);outline-offset:3px}
+.hidden{display:none!important}
+
+.track{position:relative;height:14px;margin:6px 4px 4px;background:var(--paper);border:2px solid var(--ink);border-radius:7px;overflow:hidden}
+.track .window{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,var(--low),var(--ink) 50%,var(--high));transition:left .35s,width .35s}
+.ends{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin:0 4px 22px;font-weight:500}
+
+.guess-form{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+input[type=number]{
+  width:130px;font:700 1.6rem var(--display);text-align:center;padding:8px;border-radius:3px;
+  background:#fff;color:var(--ink);border:2px solid var(--ink);-moz-appearance:textfield;
+}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+.hint{min-height:1.6em;font-weight:700;margin-bottom:14px}
+.hint.low{color:var(--low)} .hint.high{color:var(--high)} .hint.err{color:var(--ink)}
+
+.pips{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
+.pip{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.pip.used{background:var(--ink)}
+.left{font-size:.85rem;color:var(--muted);margin-bottom:14px;font-weight:500}
+
+.history{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:36px}
+.chip{padding:3px 12px;border-radius:99px;font-weight:700;border:2px solid;font-size:.95rem;background:#fff}
+.chip.low{border-color:var(--low);color:var(--low)}
+.chip.high{border-color:var(--high);color:var(--high)}
+.chip.hit{border-color:var(--win);background:var(--win);color:#fff}
+
+.verdict{margin:22px 0 20px;padding:18px 10px;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);background:var(--paper)}
+.verdict p{font-family:var(--display);font-size:clamp(1.3rem,5vw,1.7rem);color:var(--ink)}
+.secret{font-family:var(--display);font-size:4rem;line-height:1;color:var(--ink);margin:8px 0 4px}
+.secret.won{color:var(--win)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="stage">
+  <header class="banner">
+    <h1>The Mentalist</h1>
+    <p class="sub">Find the secret number from 1 to 100 in 10 guesses.</p>
+  </header>
+
+  <!-- Screen 1: Y/N -->
+  <section id="intro">
+    <p class="msg" id="introMsg">Do you really think you are the mentalist, Patrick Jane?</p>
+    <div class="row" id="introBtns">
+      <button id="yes">Yes</button>
+      <button id="no" class="ghost">No</button>
+    </div>
+  </section>
+
+  <!-- Screen 2: Game -->
+  <section id="game" class="hidden">
+    <div class="track" aria-hidden="true"><div class="window" id="win"></div></div>
+    <div class="ends"><span>1</span><span id="rangeText">Anywhere from 1 to 100</span><span>100</span></div>
+    <form class="guess-form" id="form">
+      <input type="number" id="guess" min="1" max="100" inputmode="numeric" aria-label="Your guess" autocomplete="off">
+      <button type="submit">Guess</button>
+    </form>
+    <p class="hint" id="hint" role="status" aria-live="polite"></p>
+    <div class="pips" id="pips" aria-hidden="true"></div>
+    <p class="left" id="left"></p>
+    <div class="history" id="history"></div>
+  </section>
+
+  <!-- Screen 3: Result -->
+  <section id="result" class="hidden">
+    <div class="verdict"><p id="verdict"></p></div>
+    <p>Your guesses</p>
+    <div class="history" id="finalHistory" style="margin:10px 0 18px"></div>
+    <p>The number was</p>
+    <p class="secret" id="secret"></p>
+    <p class="msg" id="summary" style="min-height:0;margin-bottom:20px"></p>
+    <button id="again">Play again</button>
+  </section>
+</main>
+
+<script>
+// The game brain is the C code in game.c, compiled to WebAssembly.
+// This JavaScript only talks to the C functions and updates the page.
+(function () {
+  var MAX = 10;
+  var WASM_BASE64 = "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bnQAZ2V0SGludAB1bnNpZ25lZCBpbnQAcmVzdWx0AGdldFJlc3VsdABzZWNyZXQAZ2V0U2VjcmV0AGhpbnRzAGd1ZXNzAGdldEd1ZXNzAG1ha2VHdWVzcwBndWVzc2VzAGNoZWNrQW5zd2VyAHdvbgBpAGhpZ2gAZ2V0SGlnaABjaABzZWVkVmFsdWUAc3RhcnRHYW1lAC9ob21lL2NsYXVkZQBteVJhbmQAc2VlZABnYW1lLmMAX19BUlJBWV9TSVpFX1RZUEVfXwBjbGFuZyB2ZXJzaW9uIDIyLjEuOAAAlAQLLmRlYnVnX2xpbmUEAgAABAAeAAAAAQEB+w4NAAEBAQEAAAABAAABAGdhbWUuYwAAAAAABQ8KAAUCAwAAAAMzAQUJA3hKBQ98BQoDeVgFD3sFGwaeBShYBQ8gBRflBgN0WAUdBnQFDCAFDwYDC3QFCwN2SgUPAwp0BQkDd0oFAXcCAQABAQURCgAFAv////8DMwEFGwYIEgUoWAUPIAUXBskFIAZYBQUgAgEAAQEABQJlAAAAAzoBBRMKrQUB6gIBAAEBAAUCggAAAAPHAAEFEwrZBQl3BQ8GyAOyfzwFBQYD0QCCBRQGggUSBsoFDwZ0BQ0GWgUFBq4DqX8uBRQGA9gAIAUZkgUXBuQFEQY9BRMGnQURBiEFDQZ0A6V/LgUZBgPgAFgFFwasA6B/PAUTA+AAZgUSBiEGA59/dAULBgPmACAFEwZmBQsgBQUGqwUSBoIDm39YBQEGA+kAIAIDAAEBAAUCUwEAAAPtAAEFCQpZBRIGugUJIAUNyAUSIAUBBiYCAQABAQUcCgAFAncBAAAD9wABBRUGkAIBAAEBAAUCggEAAAP4AAEFHgpYBRcGrAIBAAEBAAUClAEAAAP5AAEFHgpYBRcGrAIBAAEBBRwKAAUCpwEAAAP6AAEFFQaQAgEAAQEFHAoABQKzAQAAA/sAAQUVBpACAQABAQUcCgAFAr8BAAAD/AABBRUGkAIBAAEBAI8BBG5hbWUACglnYW1lLndhc20BaAoACXN0YXJ0R2FtZQELY2hlY2tBbnN3ZXICCW1ha2VHdWVzcwMJZ2V0UmVzdWx0BAhnZXRDb3VudAUIZ2V0R3Vlc3MGB2dldEhpbnQHCWdldFNlY3JldAgGZ2V0TG93CQdnZXRIaWdoBxIBAA9fX3N0YWNrX3BvaW50ZXIANQlwcm9kdWNlcnMCCGxhbmd1YWdlAQNDMTEADHByb2Nlc3NlZC1ieQEFY2xhbmcGMjIuMS44AIYBD3RhcmdldF9mZWF0dXJlcwcrD2J1bGstbWVtb3J5LW9wdCsWY2FsbC1pbmRpcmVjdC1vdmVybG9uZysOZXh0ZW5kZWQtY29uc3QrCm11bHRpdmFsdWUrD211dGFibGUtZ2xvYmFscysTbm9udHJhcHBpbmctZnB0b2ludCsIc2lnbi1leHQ=";
+  var c = null;                       // will hold the C functions
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Load the compiled C code, then enable the buttons
+  var bytes = Uint8Array.from(atob(WASM_BASE64), function (ch) { return ch.charCodeAt(0); });
+  $("yes").disabled = true;
+  WebAssembly.instantiate(bytes, {}).then(function (result) {
+    c = result.instance.exports;
+    $("yes").disabled = false;
+  });
+
+  function show(id) {
+    ["intro", "game", "result"].forEach(function (s) {
+      $(s).classList.toggle("hidden", s !== id);
+    });
+  }
+
+  function reset() {
+    $("introMsg").textContent = "Do you really think you are the mentalist, Patrick Jane?";
+    $("introBtns").classList.remove("hidden");
+    show("intro");
+  }
+
+  function start() {
+    c.startGame(Date.now() % 2147483647);       // C picks the secret number
+    $("hint").textContent = ""; $("hint").className = "hint";
+    $("guess").value = "";
+    draw();
+    show("game");
+    $("guess").focus();
+  }
+
+  function chip(n, hint) {
+    var s = document.createElement("span");
+    s.className = "chip " + ["low", "high", "hit"][hint];
+    s.textContent = n;
+    return s;
+  }
+
+  function fillHistory(id) {
+    var h = $(id); h.innerHTML = "";
+    for (var i = 0; i < c.getCount(); i++)
+      h.appendChild(chip(c.getGuess(i), c.getHint(i)));
+  }
+
+  function draw() {
+    var used = c.getCount(), lo = c.getLow(), hi = c.getHigh();
+    var pips = $("pips"); pips.innerHTML = "";
+    for (var i = 0; i < MAX; i++) {
+      var p = document.createElement("span");
+      p.className = "pip" + (i < used ? " used" : "");
+      pips.appendChild(p);
+    }
+    $("left").textContent = (MAX - used) + " of " + MAX + " guesses left";
+    $("win").style.left = (lo - 1) + "%";
+    $("win").style.width = (hi - lo + 1) + "%";
+    $("rangeText").textContent = lo === hi ? "It's " + lo : "Between " + lo + " and " + hi;
+    fillHistory("history");
+  }
+
+  function say(text, cls) {
+    $("hint").textContent = text;
+    $("hint").className = "hint " + cls;
+  }
+
+  function finish() {
+    var r = c.getResult(), n = c.getCount(), won = (r !== 0);
+    $("verdict").textContent =
+      r === 1 ? "Yeah, you are the mentalist!" :
+      r === 2 ? "You should try harder." :
+                "You shouldn't have dreamed about becoming the mentalist.";
+    fillHistory("finalHistory");
+    $("secret").textContent = c.getSecret();
+    $("secret").className = "secret" + (won ? " won" : "");
+    $("summary").textContent = won
+      ? "You needed " + n + " attempt(s) to get it."
+      : "You couldn't get it in " + n + " attempts.";
+    show("result");
+    $("again").focus();
+  }
+
+  $("yes").onclick = function () {
+    if (c.checkAnswer(89) === 1) start();       // 89 = letter 'Y'
+  };
+  $("no").onclick = function () {
+    if (c.checkAnswer(78) === 0) {              // 78 = letter 'N'
+      $("introMsg").textContent = "Haha, we knew it.";
+      $("introBtns").classList.add("hidden");
+      setTimeout(reset, 2200);
+    }
+  };
+  $("again").onclick = reset;
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var raw = $("guess").value.trim();
+    var g = Number(raw);
+    if (raw === "" || !Number.isInteger(g)) { say("Numbers only, please.", "err"); return; }
+
+    var r = c.makeGuess(g);                     // C checks the guess
+    $("guess").value = "";
+
+    if (r === -1) { say("Enter a number between 1 and 100.", "err"); return; }
+    if (r === 0) say("Too low! Try again.", "low");
+    if (r === 1) say("Too high! Try again.", "high");
+
+    draw();
+    if (r === 2 || c.getCount() >= MAX) finish();
+    else $("guess").focus();
+  });
+})();
+</script>
+
+</body>
+</html>
